@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Вход в систему</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <%- include('partials/header', { user: { role: 'guest' }, page: 'login' }) %>
+  </div>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div style="font-size: 3rem; margin-bottom: 10px;">⚡</div>
+      <h2 style="margin: 0 0 20px 0; font-size: 2rem;">С возвращением!</h2>
+      <p style="color: #64748b; margin-bottom: 30px;">Войдите, чтобы начать тренировки</p>
+
+      <form id="loginForm">
+        <input type="email" id="email" placeholder="Email адрес" required>
+        <input type="password" id="password" placeholder="Ваш пароль" required>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 20px; padding: 16px;">
+          Войти в аккаунт
+        </button>
+      </form>
+
+      <p style="margin-top: 15px; font-size:0.9rem;">
+        Нет аккаунта? <a href="/register">Зарегистрироваться</a>
+      </p>
+
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <div id="alertModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Сообщение</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('alertModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="alertText" class="muted" style="margin:0 0 18px 0;"></p>
+      <button id="alertOk" class="btn btn-primary" style="width:100%;">OK</button>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Личный кабинет | SportBooking</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .profile-header {
+      background: white;
+      padding: 30px;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+    .avatar {
+      width: 100px;
+      height: 100px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      color: white;
+      font-weight: bold;
+      flex: 0 0 auto;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .stat-number { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .stat-label { color: #64748b; font-size: 0.9rem; }
+    .tabs { display: flex; gap: 20px; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; flex-wrap: wrap; }
+    .tab { padding: 10px 20px; cursor: pointer; font-weight: 600; color: #64748b; border-bottom: 3px solid transparent; margin-bottom: -2px;}
+    .tab.active { color: var(--primary); border-color: var(--primary); }
+    .booking-card {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #f1f5f9;
+      transition: 0.2s;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .booking-card:hover { transform: translateX(5px); border-color: var(--primary); }
+    .status-active { background: #dcfce7; color: #166534; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    @media (max-width: 900px) { .stats-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <%- include('partials/header', { user, page: 'profile' }) %>
+
+    <div class="profile-header">
+      <div class="avatar"><%= ((user.nickname && user.nickname.trim()) ? user.nickname[0] : user.email[0]).toUpperCase() %></div>
+      <div>
+        <h1 style="margin:0; font-size:2rem;">
+          Привет, <%= (user.nickname && user.nickname.trim()) ? user.nickname : 'Спортсмен' %>!
+        </h1>
+        <p style="color:#64748b; margin:5px 0;">
+          <%= user.email %> • <span style="text-transform: capitalize;"><%= user.role %></span>
+        </p>
+        <button class="btn btn-outline"
+                style="font-size:0.8rem; padding: 5px 10px; margin-top:10px;"
+                onclick="document.getElementById('profileForm').scrollIntoView({behavior:'smooth'});">
+          ⚙️ Настройки аккаунта
+        </button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="totalBookings">-</div>
+        <div class="stat-label">Всего тренировок</div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-number">Active</div>
+        <div class="stat-label">Статус</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('active')">📅 Активные брони</div>
+      <div class="tab" onclick="switchTab('history')">📜 История</div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:30px;">
+      <div>
+        <div id="active-bookings">Загрузка...</div>
+        <div id="history-bookings" style="display:none;"></div>
+      </div>
+
+      <aside class="admin-panel" style="margin-top:0;">
+        <h2 style="margin-top:0;">Настройки профиля</h2>
+
+        <form id="nicknameForm" style="margin-bottom: 18px;">
+          <label style="font-size:0.9rem; color:#64748b;">Никнейм</label>
+          <input type="text" id="profileNickname" maxlength="20"
+                 value="<%= user.nickname ? user.nickname : '' %>"
+                 placeholder="Например: Kirill_78"
+                 style="width:100%; padding:10px; border-radius:12px; border:1px solid #cbd5e1; margin:6px 0 10px;">
+          <button type="submit" class="btn btn-outline" style="width:100%;">Сохранить ник</button>
+        </form>
+
+        <form id="profileForm">
+          <label style="font-size:0.9rem; color:#64748b;">Новый пароль</label>
+          <input type="password" id="profilePassword" placeholder="Минимум 4 символа"
+                 style="width:100%; padding:10px; border-radius:12px; border:1px solid #cbd5e1; margin:6px 0 20px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;">Обновить пароль</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <div id="alertModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Сообщение</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('alertModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="alertText" class="muted" style="margin:0 0 18px 0;"></p>
+      <button id="alertOk" class="btn btn-primary" style="width:100%;">OK</button>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Подтвердите</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('confirmModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="confirmText" class="muted" style="margin:0 0 18px 0;"></p>
+      <div style="display:flex; gap:10px;">
+        <button id="confirmYes" class="btn btn-primary" style="flex:1;">Да</button>
+        <button id="confirmNo" class="btn btn-outline" style="flex:1;">Нет</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+  <script>
+    async function initProfile() {
+      const bookings = await req('/bookings/my');
+
+      const activeDiv = document.getElementById('active-bookings');
+      const historyDiv = document.getElementById('history-bookings');
+
+      if (!bookings || bookings.length === 0) {
+        activeDiv.innerHTML =
+          '<div style="text-align:center; padding:40px; color:#94a3b8;">У вас пока нет бронирований. <br><a href="/courts">Найти площадку</a></div>';
+        document.getElementById('totalBookings').innerText = '0';
+        historyDiv.innerHTML = '<p style="text-align:center; color:#94a3b8;">История пуста</p>';
+        return;
+      }
+
+      document.getElementById('totalBookings').innerText = bookings.length;
+
+      activeDiv.innerHTML = bookings.map(b => `
+        <div class="booking-card">
+          <div>
+            <h3 style="margin:0 0 5px 0;">${b.court_name}</h3>
+            <div style="color:#64748b; font-size:0.9rem;">📅 ${b.date} &nbsp; ⏰ ${b.time}</div>
+          </div>
+          <div style="text-align:right;">
+            <span class="status-active">Подтверждено</span>
+            <br>
+            <button onclick="cancelBooking(${b.id})"
+                    style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.8rem; margin-top:5px; text-decoration:underline;">
+              Отменить
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      historyDiv.innerHTML = '<p style="text-align:center; color:#94a3b8;">История пуста</p>';
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+
+      if (tab === 'active') {
+        document.getElementById('active-bookings').style.display = 'block';
+        document.getElementById('history-bookings').style.display = 'none';
+      } else {
+        document.getElementById('active-bookings').style.display = 'none';
+        document.getElementById('history-bookings').style.display = 'block';
+      }
+    }
+
+    async function cancelBooking(id) {
+      const ok = await showConfirm('Точно отменить бронь?');
+      if (!ok) return;
+
+      const res = await req(`/bookings/${id}`, 'DELETE');
+      if (res && res.status === 'deleted') {
+        await showAlert('Бронь отменена');
+        initProfile();
+      } else {
+        await showAlert('Ошибка удаления');
+      }
+    }
+
+    const nicknameForm = document.getElementById('nicknameForm');
+    if (nicknameForm) {
+      nicknameForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nick = document.getElementById('profileNickname').value.trim();
+
+        const res = await req('/auth/me', 'PUT', { nickname: nick });
+        if (res && res.status === 'ok') {
+          await showAlert('Никнейм сохранён. Обновляю страницу...');
+          window.location.reload();
+        } else {
+          await showAlert((res && res.error === 'NICK_TOO_LONG') ? 'Ник слишком длинный (макс. 20)' : 'Ошибка сохранения');
+        }
+      });
+    }
+
+    const profileForm = document.getElementById('profileForm');
+    if (profileForm) {
+      profileForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pwd = document.getElementById('profilePassword').value.trim();
+        if (!pwd) { await showAlert('Введите новый пароль'); return; }
+
+        const res = await req('/auth/me', 'PUT', { password: pwd });
+        if (res && res.status === 'ok') {
+          await showAlert('Пароль обновлён');
+          document.getElementById('profilePassword').value = '';
+        } else {
+          await showAlert('Ошибка сохранения');
+        }
+      });
+    }
+
+    initProfile();
+  </script>
+</body>
+</html>

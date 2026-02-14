@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .dashboard-grid { display: grid; grid-template-columns: 250px 1fr; gap: 30px; }
+    .sidebar { background: white; padding: 20px; border-radius: 20px; height: fit-content; box-shadow: var(--shadow); }
+    .menu-item { padding: 12px; cursor: pointer; border-radius: 10px; margin-bottom: 5px; color: #64748b; }
+    .menu-item.active, .menu-item:hover { background: #eef2ff; color: var(--primary); font-weight: bold; }
+    .panel-section { display: none; }
+    .panel-section.active { display: block; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; }
+    th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f8fafc; }
+    @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <%- include('partials/header', { user, page: 'admin' }) %>
+
+    <div class="dashboard-grid">
+      <aside class="sidebar">
+        <div class="menu-item active" onclick="switchAdminTab('bookings')">📅 Бронирования</div>
+        <div class="menu-item" onclick="switchAdminTab('messages')">📩 Сообщения</div>
+        <% if(user.role === 'admin') { %>
+          <div class="menu-item" onclick="addCourtPrompt()">➕ Добавить площадку</div>
+        <% } %>
+      </aside>
+
+      <main>
+        <div id="section-bookings" class="panel-section active">
+          <div style="display:flex; justify-content:space-between; margin-bottom:20px; gap:12px; flex-wrap:wrap;">
+            <h2 style="margin:0;">Все бронирования</h2>
+            <button onclick="loadAllBookings()" class="btn btn-outline">Обновить</button>
+          </div>
+          <div id="admin-bookings-table"></div>
+        </div>
+
+        <div id="section-messages" class="panel-section">
+          <div style="display:flex; justify-content:space-between; margin-bottom:20px; gap:12px; flex-wrap:wrap;">
+            <h2 style="margin:0;">Сообщения пользователей</h2>
+            <button onclick="loadAdminMessages()" class="btn btn-outline">Обновить</button>
+          </div>
+          <div id="admin-messages-list"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <!-- Alert -->
+  <div id="alertModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Сообщение</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('alertModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="alertText" class="muted" style="margin:0 0 18px 0;"></p>
+      <button id="alertOk" class="btn btn-primary" style="width:100%;">OK</button>
+    </div>
+  </div>
+
+  <!-- Confirm -->
+  <div id="confirmModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Подтвердите</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('confirmModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="confirmText" class="muted" style="margin:0 0 18px 0;"></p>
+      <div style="display:flex; gap:10px;">
+        <button id="confirmYes" class="btn btn-primary" style="flex:1;">Да</button>
+        <button id="confirmNo" class="btn btn-outline" style="flex:1;">Нет</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Court -->
+  <div id="addCourtModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">➕ Новая площадка</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('addCourtModal').classList.remove('active')">✕</button>
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Название</label>
+        <input id="newCourtName" class="input" type="text">
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Картинка (файл)</label>
+        <input id="newCourtImg" class="input" type="text" placeholder="football.jpg">
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Цена за час</label>
+        <input id="newCourtPrice" class="input" type="number" placeholder="1000">
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Описание</label>
+        <textarea id="newCourtDesc" class="input" rows="3"></textarea>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button id="addCourtSave" class="btn btn-primary" style="flex:1;">Сохранить</button>
+        <button id="addCourtCancel" class="btn btn-outline" style="flex:1;">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+  <script>
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+      event.target.classList.add('active');
+      document.querySelectorAll('.panel-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('section-' + tab).classList.add('active');
+
+      if (tab === 'bookings') loadAllBookings();
+      if (tab === 'messages') loadAdminMessages();
+    }
+
+    async function loadAllBookings() {
+      const rows = await req('/bookings/all');
+      const div = document.getElementById('admin-bookings-table');
+      if (!rows || !rows.length) { div.innerHTML = '<p>Пусто</p>'; return; }
+
+      div.innerHTML = `<table>
+        <thead><tr><th>ID</th><th>Площадка</th><th>Дата</th><th>Клиент</th><th></th></tr></thead>
+        <tbody>
+          ${rows.map(b => `
+            <tr>
+              <td>#${b.id}</td>
+              <td>${b.court_name}</td>
+              <td>${b.date} ${b.time}</td>
+              <td>${b.email}</td>
+              <td>
+                <button onclick="delBooking(${b.id})"
+                        style="color:red;border:none;background:none;cursor:pointer;">
+                  Удалить
+                </button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+    }
+
+    async function delBooking(id) {
+      const ok = await showConfirm('Удалить бронирование?');
+      if (!ok) return;
+      await req(`/bookings/${id}`, 'DELETE');
+      await showAlert('Удалено');
+      loadAllBookings();
+    }
+
+    async function loadAdminMessages() {
+      const msgs = await req('/messages');
+      const div = document.getElementById('admin-messages-list');
+      if (!msgs || !msgs.length) { div.innerHTML = '<p>Сообщений нет</p>'; return; }
+
+      div.innerHTML = msgs.map(m => `
+        <div class="card" style="margin-bottom:15px; padding:20px; cursor:default;">
+          <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <strong>${m.name} <span style="color:#64748b; font-weight:normal;">(${m.email})</span></strong>
+            <small>${new Date(m.created_at).toLocaleString()}</small>
+          </div>
+          <p style="margin-top:10px; color:#334155;">${m.message}</p>
+        </div>
+      `).join('');
+    }
+
+    function addCourtPrompt() { addCourt(); }
+    loadAllBookings();
+  </script>
+</body>
+</html>

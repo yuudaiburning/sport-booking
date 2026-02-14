@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Контакты | SportBooking</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <%- include('partials/header', { user, page: 'contact' }) %>
+
+    <div class="grid" style="grid-template-columns: 1fr 1fr; align-items:start; gap: 30px;">
+      <div class="admin-panel" style="margin-top:0; padding: 40px;">
+        <h1 style="margin-top:0;">Контакты</h1>
+        <p style="color:#64748b; margin-bottom:30px;">Есть вопросы? Пишите!</p>
+        <p><strong>📍 Адрес:</strong> Санкт-Петербург, Невский пр. 1</p>
+        <p><strong>📞 Телефон:</strong> +7 (999) 000-00-00</p>
+        <p><strong>📧 Email:</strong> support@sport.ru</p>
+      </div>
+
+      <div class="auth-card" style="max-width:100%; text-align:left; border:none; box-shadow:none;">
+        <h2 style="margin-top:0;">Напишите нам</h2>
+        <form id="contactForm">
+          <label style="display:block; margin-bottom:5px;">Ваше имя</label>
+          <input type="text" id="msgName" required placeholder="Имя"
+                 style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc; margin-bottom:15px;">
+
+          <label style="display:block; margin-bottom:5px;">Email</label>
+          <input type="email" id="msgEmail" required placeholder="Email"
+                 style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc; margin-bottom:15px;">
+
+          <label style="display:block; margin-bottom:5px;">Сообщение</label>
+          <textarea id="msgText" required
+                    style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc; height:100px; margin-bottom:15px;"></textarea>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">Отправить</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <div id="alertModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Сообщение</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('alertModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="alertText" class="muted" style="margin:0 0 18px 0;"></p>
+      <button id="alertOk" class="btn btn-primary" style="width:100%;">OK</button>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+  <script>
+    document.getElementById('contactForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const body = {
+        name: document.getElementById('msgName').value,
+        email: document.getElementById('msgEmail').value,
+        message: document.getElementById('msgText').value
+      };
+
+      const res = await req('/messages', 'POST', body);
+
+      if (res && res.status === 'ok') {
+        await showAlert('✅ Сообщение отправлено! Мы ответим вам на почту.');
+        e.target.reset();
+      } else {
+        await showAlert('Ошибка отправки');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<header>
+  <a href="/courts" class="logo">⚡ SportBooking</a>
+
+  <div class="nav-links">
+    <% const isAuth = (typeof user !== 'undefined' && user && user.role && user.role !== 'guest'); %>
+
+    <% if (isAuth) { %>
+
+      <% if (page !== 'courts') { %>
+        <a href="/courts" class="btn btn-outline">Площадки</a>
+      <% } %>
+
+      <% if (page !== 'about') { %>
+        <a href="/about" class="btn btn-outline" style="border:none;">О нас</a>
+      <% } %>
+
+      <% if (page !== 'contact') { %>
+        <a href="/contact" class="btn btn-outline" style="border:none;">Контакты</a>
+      <% } %>
+
+      <% if (user.role === 'admin' || user.role === 'manager') { %>
+        <% if (page !== 'admin') { %>
+          <a href="/admin" class="btn btn-primary" style="padding: 8px 15px;">⚙️ Админка</a>
+        <% } %>
+      <% } %>
+
+      <% if (page !== 'profile') { %>
+        <a href="/profile" class="btn btn-outline">Кабинет</a>
+      <% } %>
+
+      <span class="user-badge">
+        👤 <%= (user.nickname && user.nickname.trim()) ? user.nickname : user.email %>
+      </span>
+
+      <button onclick="logout()" class="btn btn-outline" style="border:none">✕</button>
+
+    <% } else { %>
+
+      <% if (page !== 'login') { %>
+        <a href="/login" class="btn btn-outline" style="border:none;">Вход</a>
+      <% } %>
+
+      <% if (page !== 'register') { %>
+        <a href="/register" class="btn btn-primary">Регистрация</a>
+      <% } %>
+
+    <% } %>
+  </div>
+</header>

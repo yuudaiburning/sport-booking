@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>SportBooking | Площадки</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <%- include('partials/header', { user, page: 'courts' }) %>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; gap:16px; flex-wrap:wrap;">
+      <div>
+        <h1 style="margin:0; font-size: 2.5rem;">Выберите площадку</h1>
+        <p style="color: #64748b; margin-top: 5px;">Лучшие спортивные объекты города</p>
+      </div>
+      <% if(user.role === 'admin') { %>
+        <button onclick="addCourt()" class="btn btn-primary">➕ Добавить объект</button>
+      <% } %>
+    </div>
+
+    <div style="margin-bottom: 30px;">
+      <input type="text" id="searchInput" onkeyup="filterCourts()"
+        placeholder="🔍 Поиск площадки (например: Футбол)..."
+        style="width: 100%; padding: 15px; border: 2px solid #e2e8f0; border-radius: 15px; font-size: 1rem; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+    </div>
+
+    <div id="courts-grid" class="grid"></div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <!-- ====== МОДАЛКИ ====== -->
+
+  <div id="alertModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Сообщение</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('alertModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="alertText" class="muted" style="margin:0 0 18px 0;"></p>
+      <button id="alertOk" class="btn btn-primary" style="width:100%;">OK</button>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">Подтвердите</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('confirmModal').classList.remove('active')">✕</button>
+      </div>
+      <p id="confirmText" class="muted" style="margin:0 0 18px 0;"></p>
+      <div style="display:flex; gap:10px;">
+        <button id="confirmYes" class="btn btn-primary" style="flex:1;">Да</button>
+        <button id="confirmNo" class="btn btn-outline" style="flex:1;">Нет</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addCourtModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0;">➕ Новая площадка</h2>
+        <button class="icon-btn" type="button" onclick="document.getElementById('addCourtModal').classList.remove('active')">✕</button>
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Название</label>
+        <input id="newCourtName" class="input" type="text" placeholder="Например: Футбольное поле">
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Картинка (файл)</label>
+        <input id="newCourtImg" class="input" type="text" placeholder="football.jpg">
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Цена за час</label>
+        <input id="newCourtPrice" class="input" type="number" placeholder="1000">
+      </div>
+
+      <div class="form-row">
+        <label style="font-size:.9rem;color:#64748b;">Описание</label>
+        <textarea id="newCourtDesc" class="input" rows="3" placeholder="Короткое описание..."></textarea>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button id="addCourtSave" class="btn btn-primary" style="flex:1;">Сохранить</button>
+        <button id="addCourtCancel" class="btn btn-outline" style="flex:1;">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="courtInfoModal" class="modal" aria-hidden="true">
+    <div class="modal-content modal-lg" role="dialog" aria-modal="true" aria-labelledby="courtInfoTitle">
+      <div class="modal-head">
+        <h2 id="courtInfoTitle" style="margin:0;">Площадка</h2>
+        <button class="icon-btn" type="button" onclick="closeCourtInfo()" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="court-info">
+        <div class="court-info__media">
+          <img id="courtInfoImg" src="/img/default.jpg" alt="Фото площадки">
+        </div>
+
+        <div class="court-info__body">
+          <p id="courtInfoDesc" class="muted" style="margin-top:0;"></p>
+
+          <div class="court-info__meta" style="margin-bottom: 12px;">
+            <div>
+              <div class="meta-label">Цена</div>
+              <div id="courtInfoPrice" class="meta-value"></div>
+            </div>
+            <div>
+              <div class="meta-label">Тип</div>
+              <div id="courtInfoSport" class="meta-value"></div>
+            </div>
+          </div>
+
+          <div style="display:grid; gap:8px; margin-bottom:14px;">
+            <div class="muted"><strong>Адрес:</strong> <span id="courtInfoAddress"></span></div>
+            <div class="muted"><strong>Удобства:</strong> <span id="courtInfoFeatures"></span></div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="courtInfoBookBtn" type="button" class="btn btn-primary">Забронировать</button>
+            <button type="button" class="btn btn-outline" onclick="closeCourtInfo()">Закрыть</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bookingModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0">📅 Бронирование</h2>
+        <button class="icon-btn" type="button" onclick="closeBookingModal()">✕</button>
+      </div>
+
+      <p id="modalTitle" style="color:var(--primary); font-weight:bold; font-size:1.1rem; margin:0 0 14px 0;"></p>
+
+      <div style="margin-bottom:15px;">
+        <label style="display:block; margin-bottom:5px; font-weight:500;">Дата</label>
+        <input type="date" id="bookDate" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+      </div>
+
+      <div style="margin-bottom:15px;">
+        <label style="display:block; margin-bottom:5px; font-weight:500;">Время</label>
+        <input type="time" id="bookTime" value="08:00" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button onclick="submitBooking()" class="btn btn-primary" style="flex:1">Подтвердить</button>
+        <button onclick="closeBookingModal()" class="btn btn-outline" style="flex:1">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2 style="margin:0">✏️ Редактирование</h2>
+        <button class="icon-btn" type="button" onclick="closeEditModal()">✕</button>
+      </div>
+
+      <input type="hidden" id="editId">
+
+      <div style="margin-bottom:10px;">
+        <input type="text" id="editName" placeholder="Название" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <input type="text" id="editDesc" placeholder="Описание" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <input type="number" id="editPrice" placeholder="Цена" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button onclick="submitEdit()" class="btn btn-primary" style="flex:1">Сохранить</button>
+        <button onclick="closeEditModal()" class="btn btn-outline" style="flex:1">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+  <script>
+    window.USER_ROLE = '<%= user.role %>';
+    loadCourts();
+
+    function filterCourts() {
+      const input = document.getElementById('searchInput');
+      const filter = (input.value || '').toLowerCase();
+      const cards = document.getElementsByClassName('card');
+
+      for (let i = 0; i < cards.length; i++) {
+        const title = cards[i].getElementsByTagName("h3")[0];
+        const txtValue = title.textContent || title.innerText;
+        cards[i].style.display = txtValue.toLowerCase().indexOf(filter) > -1 ? "" : "none";
+      }
+    }
+  </script>
+</body>
+</html>
